@@ -55,3 +55,15 @@ func TestValidateAcceptsPublicLiteralAndValidPort(t *testing.T) {
 		}
 	}
 }
+
+func TestValidateWithHostsAllowsOnlyExactConfiguredHost(t *testing.T) {
+	if err := ValidateWithHosts(context.Background(), "rtsp://MediaMTX:8554/camera1", nil, []string{"mediamtx"}, time.Second); err != nil {
+		t.Fatalf("ValidateWithHosts() for configured service host = %v", err)
+	}
+	if err := ValidateWithHosts(context.Background(), "rtsp://127.0.0.1:8554/camera1", nil, []string{"mediamtx"}, time.Second); !errors.Is(err, ErrForbidden) {
+		t.Fatalf("ValidateWithHosts() for an unconfigured private address error = %v, want ErrForbidden", err)
+	}
+	if hostAllowed("mediamtx.evil", []string{"mediamtx"}) {
+		t.Fatal("hostAllowed() accepted a non-exact hostname")
+	}
+}

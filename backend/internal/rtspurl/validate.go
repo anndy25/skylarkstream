@@ -21,6 +21,11 @@ var (
 // Validate checks RTSP syntax and resolves the destination against the egress policy.
 // Private addresses are permitted only when they belong to a configured camera CIDR.
 func Validate(ctx context.Context, raw string, allowed []*net.IPNet, timeout time.Duration) error {
+	return ValidateWithHosts(ctx, raw, allowed, nil, timeout)
+}
+
+// ValidateWithHosts checks RTSP syntax and applies CIDR and exact-host egress rules.
+func ValidateWithHosts(ctx context.Context, raw string, allowed []*net.IPNet, allowedHosts []string, timeout time.Duration) error {
 	if len(raw) == 0 || len(raw) > maxURLLength {
 		return ErrInvalid
 	}
@@ -44,6 +49,9 @@ func Validate(ctx context.Context, raw string, allowed []*net.IPNet, timeout tim
 	lookupCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	host := strings.TrimSuffix(u.Hostname(), ".")
+	if hostAllowed(host, allowedHosts) {
+		return nil
+	}
 	addresses := net.ParseIP(host)
 	if addresses != nil {
 		return validateIP(addresses, allowed)
@@ -58,6 +66,16 @@ func Validate(ctx context.Context, raw string, allowed []*net.IPNet, timeout tim
 		}
 	}
 	return nil
+}
+
+func hostAllowed(host string, allowed []string) bool {
+	host = strings.TrimSuffix(strings.ToLower(host), ".")
+	for _, allowedHost := range allowed {
+		if host == strings.TrimSuffix(strings.ToLower(allowedHost), ".") {
+			return true
+		}
+	}
+	return false
 }
 
 func validateIP(ip net.IP, allowed []*net.IPNet) error {

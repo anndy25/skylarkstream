@@ -23,7 +23,7 @@ For cross-cutting features, consult more than one reference. Do not load all ref
 ## Project-specific priorities
 
 1. Preserve existing behavior and follow patterns already established in `frontend/src`.
-2. Do not use sibling-relative or parent-relative imports (for example, `./Component` or `../lib/utils`) in frontend code. Use the configured `@` path alias instead (for example, `@/components/Component` or `@/lib/utils`).
+2. Use `./` for imports from the same folder or a child folder. Use the configured `@/` alias for imports from sibling or parent folders. Do not use `../` parent-relative imports.
 3. Keep feature-specific code together; promote code to shared folders only when it is genuinely reused.
 4. Keep UI, business logic, service integration, and form state understandable and independently testable, without forcing a fixed hook-per-component structure.
 5. Treat `docs/TASK.md`, `docs/REQUIREMENTS.md`, `docs/IMPLEMENTATION_PLAN.md`, and `docs/ARCHITECTURE.md` as authoritative when populated. Discuss conflicts before changing an agreed plan or architecture.

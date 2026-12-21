@@ -4,13 +4,34 @@ services:
       context: ./backend
     env_file:
       - .env
+    environment:
+      ALLOWED_CAMERA_HOSTS: mediamtx
     ports:
       - "8080:8080"
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
+      test:
+        ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
       interval: 10s
       timeout: 3s
       retries: 3
+
+  mediamtx:
+    image: bluenviron/mediamtx:1
+    restart: unless-stopped
+    environment:
+      MTX_RTSPTRANSPORTS: tcp
+    ports:
+      - "8554:8554"
+
+  rtsp-test-publisher:
+    build:
+      context: ./rtsp-test-publisher
+    restart: unless-stopped
+    init: true
+    depends_on:
+      - mediamtx
+    volumes:
+      - ./rtsp-test-publisher/media:/media:ro
 
   frontend:
     build:

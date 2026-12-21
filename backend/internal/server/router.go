@@ -39,7 +39,7 @@ func (s *Server) watchStream(c *gin.Context) {
 		c.JSON(http.StatusForbidden, gin.H{"error": "origin is not allowed"})
 		return
 	}
-	if err := rtspurl.Validate(c.Request.Context(), c.Query("url"), s.config.AllowedCameraCIDRs, s.config.RTSPConnectTimeout); err != nil {
+	if err := rtspurl.ValidateWithHosts(c.Request.Context(), c.Query("url"), s.config.AllowedCameraCIDRs, s.config.AllowedCameraHosts, s.config.RTSPConnectTimeout); err != nil {
 		if errors.Is(err, rtspurl.ErrForbidden) {
 			c.JSON(http.StatusForbidden, gin.H{"error": "RTSP destination is not allowed"})
 			return

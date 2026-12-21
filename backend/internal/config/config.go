@@ -31,6 +31,7 @@ type Config struct {
 	WebSocketWriteTimeout      time.Duration
 	FFmpegRestartMaxAttempts   int
 	AllowedCameraCIDRs         []*net.IPNet
+	AllowedCameraHosts         []string
 }
 
 // Load reads settings from the environment and validates their basic form.
@@ -127,6 +128,14 @@ func Load() (Config, error) {
 			return Config{}, fmt.Errorf("invalid ALLOWED_CAMERA_CIDRS entry %q: %w", rawCIDR, parseErr)
 		}
 		cfg.AllowedCameraCIDRs = append(cfg.AllowedCameraCIDRs, network)
+	}
+	for _, rawHost := range splitList(os.Getenv("ALLOWED_CAMERA_HOSTS")) {
+		host := strings.ToLower(strings.TrimSuffix(strings.TrimSpace(rawHost), "."))
+		parsed, parseErr := url.Parse("rtsp://" + host)
+		if parseErr != nil || host == "" || parsed.Host != host || parsed.Hostname() != host || parsed.User != nil {
+			return Config{}, fmt.Errorf("invalid ALLOWED_CAMERA_HOSTS entry %q", rawHost)
+		}
+		cfg.AllowedCameraHosts = append(cfg.AllowedCameraHosts, host)
 	}
 	return cfg, nil
 }
