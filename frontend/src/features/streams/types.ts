@@ -47,11 +47,26 @@ export type PaginationProps = {
 export type DashboardHeaderProps = {
   focusedStream: StreamRecord | null
   streamCount: number
+  liveCount: number
+  activeCount: number
   onBack: () => void
   onAdd: () => void
 }
 
 export type EmptyStreamStateProps = {
   onAdd: () => void
+}
+
+export type StreamConnectionStatus = 'idle' | 'queued' | 'starting' | 'live' | 'reconnecting' | 'error'
+
+export type StreamRuntimeSnapshot = {
+  status: StreamConnectionStatus
+  errorMessage: string | null
+}
+
+export type ConnectionCounts = {
+  active: number
+  queued: number
+  live: number
 }
 

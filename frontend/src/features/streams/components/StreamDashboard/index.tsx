@@ -16,6 +16,8 @@ export function StreamDashboard() {
       <DashboardHeader
         focusedStream={dashboard.focusedStream}
         streamCount={dashboard.streams.length}
+        liveCount={dashboard.connectionCounts.live}
+        activeCount={dashboard.connectionCounts.active}
         onBack={dashboard.returnToGrid}
         onAdd={dashboard.openAddDialog}
       />

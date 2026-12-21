@@ -3,7 +3,7 @@ import { ArrowLeft, Plus, Video } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { DashboardHeaderProps } from '@/features/streams/types'
 
-export function DashboardHeader({ focusedStream, streamCount, onBack, onAdd }: DashboardHeaderProps) {
+export function DashboardHeader({ focusedStream, streamCount, liveCount, activeCount, onBack, onAdd }: DashboardHeaderProps) {
   return (
     <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-6 border-b border-zinc-800 bg-[#111113]/95 px-3 backdrop-blur-xl sm:px-6 lg:px-[30px]">
       <div className="flex min-w-0 items-center gap-3">
@@ -23,7 +23,7 @@ export function DashboardHeader({ focusedStream, streamCount, onBack, onAdd }: D
       <div className="flex items-center gap-2.5 sm:gap-6">
         <div className="hidden items-center gap-2 font-mono text-[11px] text-zinc-400 sm:flex" aria-live="polite">
           <span className="size-[7px] rounded-full bg-zinc-600" />
-          <span><strong className="font-medium text-zinc-300">0</strong> of {streamCount} live</span>
+          <span title={`${activeCount} active connections`}><strong className="font-medium text-zinc-300">{liveCount}</strong> of {streamCount} live</span>
         </div>
         <Button className="h-[34px] rounded-md border border-zinc-100 bg-zinc-100 px-3 text-[11px] font-semibold text-zinc-950 hover:bg-white" type="button" onClick={onAdd}>
           <Plus size={16} strokeWidth={2.2} /> <span>Add Stream</span>

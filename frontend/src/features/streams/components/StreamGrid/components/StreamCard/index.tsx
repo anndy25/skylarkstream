@@ -1,21 +1,30 @@
-import { Maximize2, Pause, Trash2, Video } from 'lucide-react'
+import { AlertCircle, Maximize2, Pause, RefreshCw, Trash2, Video } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import { useStreamRuntime } from '@/features/streams/components/StreamGrid/components/StreamCard/hooks/useStreamRuntime'
 import type { StreamCardProps } from '@/features/streams/types'
-import { safeDisplayURL } from '@/features/streams/components/StreamGrid/components/StreamCard/utils'
+import { getStatusDotClassName, getStatusLabel, safeDisplayURL } from '@/features/streams/components/StreamGrid/components/StreamCard/utils'
 import { cn } from '@/lib/utils'
 
 export function StreamCard({ stream, index, className, isFocused = false, onOpen, onRemove }: StreamCardProps) {
+  const { videoRef, runtime, retry } = useStreamRuntime(stream)
+
   return (
     <article className={cn('flex min-h-[250px] min-w-0 flex-col overflow-hidden rounded-xl border border-zinc-800 bg-[#141416] md:min-h-[210px]', isFocused && 'min-h-[min(68vh,620px)] sm:min-h-[min(70vh,760px)]', className)}>
       <div className="relative grid min-h-0 flex-1 place-items-center overflow-hidden bg-[#060607]" aria-label={`${stream.name} preview`}>
-        <div className="flex flex-col items-center gap-[9px] text-xs text-zinc-500">
-          <div className="grid size-12 place-items-center rounded-[14px] border border-zinc-800 bg-[#101012] text-zinc-500" aria-hidden="true">
-            <Video size={25} strokeWidth={1.5} />
+        <video ref={videoRef} className="absolute inset-0 size-full bg-black object-contain" autoPlay muted playsInline aria-label={`${stream.name} live video`} />
+        {runtime.status !== 'live' && (
+          <div className="relative z-10 flex flex-col items-center gap-2 rounded-lg bg-black/75 px-5 py-4 text-center text-xs text-zinc-300" role={runtime.status === 'error' ? 'alert' : 'status'}>
+            {runtime.status === 'error' ? <AlertCircle size={22} className="text-red-400" /> : <Video size={22} className="text-zinc-500" />}
+            <span>{getStatusLabel(runtime.status)}</span>
+            {runtime.errorMessage && <span className="max-w-[260px] text-[10px] text-zinc-400">{runtime.errorMessage}</span>}
+            {runtime.status === 'error' && (
+              <Button className="mt-1 h-8 text-[10px]" variant="secondary" size="sm" type="button" onClick={retry}>
+                <RefreshCw size={13} /> Retry
+              </Button>
+            )}
           </div>
-          <span>Ready to connect</span>
-          <small className="text-[10px] text-zinc-600">Live playback is not connected yet</small>
-        </div>
+        )}
         <div className="absolute left-3 top-3 rounded border border-zinc-800 bg-black/70 px-1.5 py-1 font-mono text-[9px] tracking-wider text-zinc-500">CAM {String(index + 1).padStart(2, '0')}</div>
       </div>
 
@@ -24,7 +33,7 @@ export function StreamCard({ stream, index, className, isFocused = false, onOpen
           <div className="flex min-w-0 items-center gap-[7px]">
             <h2 className="m-0 max-w-[42vw] truncate text-xs font-semibold text-zinc-200 sm:max-w-[240px]" title={stream.name}>{stream.name}</h2>
             <span className="text-zinc-600" aria-hidden="true">·</span>
-            <span className="inline-flex shrink-0 items-center gap-[5px] text-[10px] text-zinc-400"><span className="size-1.5 rounded-full bg-zinc-500" />Ready</span>
+            <span className="inline-flex shrink-0 items-center gap-[5px] text-[10px] text-zinc-400"><span className={cn('size-1.5 rounded-full', getStatusDotClassName(runtime.status))} />{getStatusLabel(runtime.status)}</span>
           </div>
           <p className="mb-0 mt-[5px] truncate font-mono text-[9px] text-zinc-500" title={safeDisplayURL(stream.rtspUrl)}>
             {safeDisplayURL(stream.rtspUrl)}
@@ -38,11 +47,11 @@ export function StreamCard({ stream, index, className, isFocused = false, onOpen
             type="button"
             disabled
             aria-label={`Pause ${stream.name} (playback unavailable)`}
-            title="Playback will be available in the next implementation phase"
+            title="Pause control will be implemented in Phase 6"
           >
             <Pause size={15} />
           </Button>
-          <Button
+          {!isFocused && <Button
             className="!size-[30px] !rounded-md !text-zinc-400 hover:!bg-zinc-800 hover:!text-zinc-100"
             variant="ghost"
             size="icon"
@@ -52,7 +61,7 @@ export function StreamCard({ stream, index, className, isFocused = false, onOpen
             title="Open stream"
           >
             <Maximize2 size={15} />
-          </Button>
+          </Button>}
           <Button
             className="!size-[30px] !rounded-md !text-zinc-400 hover:!bg-red-500/10 hover:!text-red-400"
             variant="ghost"
