@@ -10,3 +10,6 @@ const configuredActiveStreams = Number(import.meta.env.VITE_MAX_ACTIVE_STREAMS)
 export const MAX_ACTIVE_STREAMS = Number.isInteger(configuredActiveStreams) && configuredActiveStreams > 0
   ? Math.min(configuredActiveStreams, MAX_ALLOWED_ACTIVE_STREAMS)
   : 4
+export const MAX_AUTO_RETRY_ATTEMPTS = 5
+export const RECONNECT_BASE_DELAY_MS = 1_000
+export const RECONNECT_MAX_DELAY_MS = 30_000

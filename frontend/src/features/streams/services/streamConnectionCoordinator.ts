@@ -1,8 +1,11 @@
 import {
   BACKEND_WS_URL,
   EMPTY_STREAM_RUNTIME,
+  MAX_AUTO_RETRY_ATTEMPTS,
   MAX_ACTIVE_STREAMS,
   MAX_ALLOWED_ACTIVE_STREAMS,
+  RECONNECT_BASE_DELAY_MS,
+  RECONNECT_MAX_DELAY_MS,
 } from './streamConnectionConstants'
 import { StreamMediaSession } from './streamMediaSession'
 import type {
@@ -21,6 +24,14 @@ class StreamConnectionCoordinator {
   private desired: StreamRecord[] = []
   private desiredStreamIds = new Set<string>()
   private counts: ConnectionCounts = { active: 0, queued: 0, live: 0 }
+  private online = typeof navigator === 'undefined' || navigator.onLine
+
+  constructor() {
+    if (typeof window !== 'undefined') {
+      window.addEventListener('offline', this.handleOffline)
+      window.addEventListener('online', this.handleOnline)
+    }
+  }
 
   reconcile(streams: StreamRecord[]) {
     this.desired = streams.slice(0, MAX_ALLOWED_ACTIVE_STREAMS)
@@ -95,6 +106,8 @@ class StreamConnectionCoordinator {
     entry.mediaSession?.dispose()
     entry.mediaSession = null
     entry.generation += 1
+    entry.retryAttempts = 0
+    entry.terminalFailure = false
     entry.status = EMPTY_STREAM_RUNTIME
     this.notifyStatus(id)
     this.fillSlots()
@@ -109,13 +122,23 @@ class StreamConnectionCoordinator {
       socket: null,
       mediaSession: null,
       retryTimer: null,
+      retryAttempts: 0,
+      terminalFailure: false,
     }
   }
 
   private fillSlots() {
+    if (!this.online) {
+      for (const stream of this.desired) {
+        const entry = this.entries.get(stream.id)
+        if (entry && entry.status.status !== 'offline') this.setStatus(entry, 'offline')
+      }
+      return
+    }
+
     for (const stream of this.desired) {
       const entry = this.entries.get(stream.id)
-      if (!entry || !entry.video || entry.socket || entry.status.status === 'error') continue
+      if (!entry || !entry.video || entry.socket || entry.retryTimer || entry.status.status === 'error') continue
       if (this.activeCount() >= MAX_ACTIVE_STREAMS) {
         this.setStatus(entry, 'queued')
         continue
@@ -153,12 +176,21 @@ class StreamConnectionCoordinator {
       else this.fail(entry, generation, 'The stream returned an unsupported media message.')
     }
     socket.onerror = () => {
-      if (this.isCurrent(entry, generation)) this.setStatus(entry, 'error', 'Unable to connect to this stream.')
+      if (this.isCurrent(entry, generation)) this.setStatus(entry, 'reconnecting', 'Connection interrupted; retrying.')
     }
-    socket.onclose = () => {
+    socket.onclose = (event) => {
       if (!this.isCurrent(entry, generation)) return
       entry.socket = null
-      if (entry.status.status !== 'error') this.setStatus(entry, 'error', 'The stream connection closed.')
+      entry.mediaSession?.dispose()
+      entry.mediaSession = null
+      if (entry.terminalFailure) {
+        this.setStatus(entry, 'error', entry.status.errorMessage ?? 'The stream could not be played.')
+      } else if (this.isRetryableClose(event.code)) {
+        this.scheduleRetry(entry)
+      } else {
+        entry.terminalFailure = true
+        this.setStatus(entry, 'error', 'The stream connection closed. Retry to connect again.')
+      }
       this.publishCounts()
       this.fillSlots()
     }
@@ -182,11 +214,17 @@ class StreamConnectionCoordinator {
       this.fail(entry, generation, 'This browser cannot play camera streams.')
       return
     }
+    if (state === 'live') {
+      entry.retryAttempts = 0
+      this.clearRetryTimer(entry)
+    }
+    if (state === 'error') entry.terminalFailure = true
     this.setStatus(entry, state, state === 'error' ? 'The stream could not be played.' : null)
   }
 
   private fail(entry: StreamEntry, generation: number, message: string) {
     if (!this.isCurrent(entry, generation)) return
+    entry.terminalFailure = true
     this.setStatus(entry, 'error', message)
     if (entry.socket && entry.socket.readyState < WebSocket.CLOSING) entry.socket.close()
   }
@@ -204,6 +242,8 @@ class StreamConnectionCoordinator {
     this.closeSocket(entry)
     entry.mediaSession?.dispose()
     entry.mediaSession = null
+    entry.retryAttempts = 0
+    entry.terminalFailure = false
     entry.video = null
     entry.status = EMPTY_STREAM_RUNTIME
     this.notifyStatus(entry.stream.id)
@@ -212,6 +252,65 @@ class StreamConnectionCoordinator {
   private clearRetryTimer(entry: StreamEntry) {
     if (entry.retryTimer) clearTimeout(entry.retryTimer)
     entry.retryTimer = null
+  }
+
+  private scheduleRetry(entry: StreamEntry) {
+    if (!this.online || !this.desiredStreamIds.has(entry.stream.id)) {
+      this.setStatus(entry, this.online ? 'idle' : 'offline')
+      return
+    }
+    if (entry.retryAttempts >= MAX_AUTO_RETRY_ATTEMPTS) {
+      entry.terminalFailure = true
+      this.setStatus(entry, 'error', 'The connection could not be restored. Retry to try again.')
+      return
+    }
+
+    entry.retryAttempts += 1
+    const exponentialDelay = Math.min(
+      RECONNECT_BASE_DELAY_MS * 2 ** (entry.retryAttempts - 1),
+      RECONNECT_MAX_DELAY_MS,
+    )
+    const jitteredDelay = Math.min(
+      RECONNECT_MAX_DELAY_MS,
+      exponentialDelay * (0.75 + Math.random() * 0.5),
+    )
+    const generation = entry.generation
+    this.setStatus(entry, 'reconnecting', 'Connection interrupted; retrying.')
+    entry.retryTimer = setTimeout(() => {
+      entry.retryTimer = null
+      if (!this.isCurrent(entry, generation) || !this.online || !this.desiredStreamIds.has(entry.stream.id)) return
+      this.fillSlots()
+    }, jitteredDelay)
+  }
+
+  private isRetryableClose(code: number) {
+    return code === 1001 || code === 1006 || code === 1013
+  }
+
+  private handleOffline = () => {
+    this.online = false
+    for (const stream of this.desired) {
+      const entry = this.entries.get(stream.id)
+      if (!entry) continue
+      this.clearRetryTimer(entry)
+      entry.generation += 1
+      this.closeSocket(entry)
+      entry.mediaSession?.dispose()
+      entry.mediaSession = null
+      entry.retryAttempts = 0
+      entry.terminalFailure = false
+      this.setStatus(entry, 'offline')
+    }
+    this.publishCounts()
+  }
+
+  private handleOnline = () => {
+    this.online = true
+    for (const stream of this.desired) {
+      const entry = this.entries.get(stream.id)
+      if (entry?.status.status === 'offline') this.setStatus(entry, 'idle')
+    }
+    this.fillSlots()
   }
 
   private closeSocket(entry: StreamEntry) {

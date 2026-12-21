@@ -1,6 +1,6 @@
 import type { StreamRecord } from '@/features/streams/types'
 
-export type StreamConnectionStatus = 'idle' | 'queued' | 'starting' | 'live' | 'reconnecting' | 'error'
+export type StreamConnectionStatus = 'idle' | 'queued' | 'starting' | 'live' | 'reconnecting' | 'error' | 'offline'
 
 export type StreamRuntimeSnapshot = {
   status: StreamConnectionStatus
@@ -29,4 +29,6 @@ export type StreamEntry = {
   socket: WebSocket | null
   mediaSession: StreamMediaHandle | null
   retryTimer: ReturnType<typeof setTimeout> | null
+  retryAttempts: number
+  terminalFailure: boolean
 }

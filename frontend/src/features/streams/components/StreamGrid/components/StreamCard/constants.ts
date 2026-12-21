@@ -7,6 +7,7 @@ export const STREAM_STATUS_LABELS: Record<StreamConnectionStatus, string> = {
   live: 'Live',
   reconnecting: 'Reconnecting',
   error: 'Error',
+  offline: 'Offline',
 }
 
 export const STREAM_STATUS_DOT_CLASSES: Record<StreamConnectionStatus, string> = {
@@ -16,4 +17,5 @@ export const STREAM_STATUS_DOT_CLASSES: Record<StreamConnectionStatus, string> =
   live: 'bg-emerald-400',
   reconnecting: 'animate-pulse bg-amber-400',
   error: 'bg-red-400',
+  offline: 'bg-zinc-600',
 }
