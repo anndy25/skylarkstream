@@ -10,14 +10,14 @@ The browser opens one WebSocket per active stream card using the existing `GET /
 
 - Use React 19, TypeScript, Vite, Tailwind, the existing Radix UI primitives, Formik/Yup where form complexity warrants them, Zustand 5, and TanStack React Query only for server state. Zustand, `persist`, and `immer` are already installed.
 - Follow `.agents/skills/frontend/`: use the `@` import alias, keep feature code together, keep services out of JSX, select small Zustand slices, and avoid adding dependencies or generic abstractions without a concrete need.
-- Preserve the UI layout and behaviors in [`UI_DOCUMENTATION.md`](UI/UI_DOCUMENTATION.md), including six cards per page, add/remove, single-stream view, pagination, pause, and visible stream state labels.
+- Preserve the UI layout and behaviors in [`UI_DOCUMENTATION.md`](UI/UI_DOCUMENTATION.md), including four cards per page in a 2 × 2 maximum grid, add/remove, single-stream view, pagination, pause, and visible stream state labels.
 - Do not persist live connection state or media data. The backend remains authoritative for RTSP validation, destination policy, capacity, retries, and stream lifecycle.
 
 ## 2. Recommended runtime limits
 
 There is no standards-backed number of video elements that every browser/device can play simultaneously. W3C guidance calls out hardware decoder constraints, and MDN describes `MediaCapabilities.decodingInfo()` as a per-media-configuration support/smoothness/power-efficiency signal rather than an aggregate concurrency guarantee. [W3C Web Media API snapshot](https://www.w3.org/2020/12/webmediaapi.html) · [MDN Media Capabilities API](https://developer.mozilla.org/en-US/docs/Web/API/Media_Capabilities_API) · [MDN `decodingInfo()`](https://developer.mozilla.org/en-US/docs/Web/API/MediaCapabilities/decodingInfo)
 
-Start with **four active playback connections per browser tab** as a conservative product default. Keep a hard configurable ceiling of **six**, matching the maximum number of cards on one UI page. Streams beyond the active limit on the current page remain queued and show a clear waiting state; they do not open a WebSocket. No stream on another page may be queued or connected. Raise the default to six only after testing the supported device/browser matrix with actual stream resolutions, frame rates, and bitrates. The limit is a product policy, not a promise that every device can smoothly decode four streams.
+Start with **four active playback connections per browser tab** as the product limit, matching the maximum number of cards on one UI page. Streams beyond the active limit on the current page remain queued and show a clear waiting state; they do not open a WebSocket. No stream on another page may be queued or connected. The limit is a product policy, not a promise that every device can smoothly play four streams.
 
 Before enabling playback, use `MediaSource.isTypeSupported()` and, when the backend's codec/resolution/bitrate metadata is available, `navigator.mediaCapabilities.decodingInfo()` as compatibility and capability hints. Neither should be treated as proof that several simultaneous decoders will perform well. Measure the whole page under load.
 
@@ -56,7 +56,7 @@ Use a small feature-local connection coordinator for WebSocket and MSE ownership
 ### Phase 2 — Build the UI shell and page-derived stream set
 
 1. Replace the Vite starter in `App.tsx` with the app shell and the documented header, live counter, grid/single view, empty state, add dialog, and pagination.
-2. Derive the current page's six stream IDs from the persisted stream list and page index. Keep this as a selector/derived value, not duplicated store state.
+2. Derive the current page's four stream IDs from the persisted stream list and page index. Keep this as a selector/derived value, not duplicated store state.
 3. Clamp the current page after removal or restoration if the saved list has shrunk. Adding a stream prepends it and selects page 1.
 4. Keep the selected stream card and its existing session when entering single-stream view. Close other stream connections while they are hidden; returning to the grid reconciles and reconnects only the current page.
 5. Keep off-page records visible through pagination metadata, but do not mount active player resources for off-page cards.
@@ -81,7 +81,7 @@ Use a small feature-local connection coordinator for WebSocket and MSE ownership
 1. Add a connection coordinator that owns a map keyed by stream ID. Each entry owns the WebSocket, player/MSE handle, retry timer, and a generation token so stale callbacks from a closed/replaced connection cannot update current UI state.
 2. Define a single `desiredStreamIds` set: in grid mode it contains only current-page IDs; in single view it contains only the selected stream ID. No off-page stream may be opened or queued.
 3. On a page/view change, first close the previous page's sockets and dispose its MSE resources (or close all non-selected sockets when entering single view). Then open connections for the new desired set. Reuse an entry only if that same stream remains desired; never create duplicate sockets from card effects.
-4. Enforce `MAX_ACTIVE_STREAMS=4` by default and an absolute configurable maximum of six. Count connecting, starting, live, and reconnecting sockets as active until their `close` event. Queued records have no WebSocket and do not count as active.
+4. Enforce `MAX_ACTIVE_STREAMS=4` by default and cap configuration at the four streams available on the current page. Count connecting, starting, live, and reconnecting sockets as active until their `close` event. Queued records have no WebSocket and do not count as active.
 5. When a current-page stream slot opens, start the next desired queued stream in stable page order. Cancel queued work immediately when the user leaves that page. Show a clear “Waiting for a stream slot” state for current-page cards that are queued.
 6. Derive active count and queued count from the coordinator's runtime snapshot. Do not persist these values. Avoid subscribing every card to the entire Zustand store; use selectors or `useShallow` for grouped selections.
 
@@ -111,13 +111,13 @@ Use a small feature-local connection coordinator for WebSocket and MSE ownership
 
 ### Phase 7 — Performance and reliability verification
 
-1. Test 1, 2, 4, and 6 simultaneous H.264 MSE streams at representative resolutions, frame rates, and bitrates. Use the lowest supported desktop/laptop and mobile devices, plus supported Chrome/Edge, Firefox, and Safari versions.
+1. Test 1, 2, and 4 simultaneous H.264 MSE streams at representative resolutions, frame rates, and bitrates. Use the lowest supported desktop/laptop and mobile devices, plus supported Chrome/Edge, Firefox, and Safari versions.
 2. Record time to first frame, dropped frames, CPU, memory, network throughput, SourceBuffer append backlog, reconnect frequency, and whether the browser reports decoding as smooth/power-efficient. Test while changing pages, switching single/grid view, pausing, and restoring from offline.
-3. Keep four as the default if it passes the target baseline. Raise the default to six only if six-stream tests pass on the agreed minimum devices without sustained append backlog, repeated quota errors, or unacceptable dropped frames. If mobile is supported, agree on a lower mobile cap from measurements rather than inferring it from user-agent strings.
+3. Keep four as the maximum if it passes the target baseline. If mobile is supported, agree on a lower mobile cap from measurements rather than inferring it from user-agent strings.
 4. Test cleanup under rapid mount/unmount, React Strict Mode effect replay, add/remove during connect, page switches during reconnect, offline/online flapping, and malformed storage. Assert no duplicate sockets, timers, object URLs, or listeners remain.
 5. Verify that old pages create zero connections, persisted streams survive reload, and only active/desired stream IDs contribute to the active count.
 
-**Concurrency research conclusion:** use four active streams as the initial default and six as the maximum allowed by the current page layout. Browser standards provide no guaranteed universal count; decoder and memory behavior varies by device. `decodingInfo()` is useful per-stream input but cannot promise aggregate six-stream playback. The supported-device benchmark is the release gate for changing the default.
+**Concurrency research conclusion:** use four active streams as the maximum allowed by the current page layout. Browser standards provide no guaranteed universal count; decoder and memory behavior varies by device. `decodingInfo()` is useful per-stream input but cannot promise smooth playback on every device. The supported-device benchmark is the release gate for changing the limit.
 
 ## 5. State ownership
 

@@ -5,18 +5,16 @@ import type { DashboardHeaderProps } from "./types";
 
 export function DashboardHeader({
   focusedStream,
-  streamCount,
-  liveCount,
   activeCount,
   onBack,
   onAdd,
 }: DashboardHeaderProps) {
   return (
     <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-6 border-b border-zinc-800 bg-[#111113]/95 px-3 backdrop-blur-xl sm:px-6 lg:px-[30px]">
-      <div className="flex min-w-0 items-center gap-3">
+      <div className="flex min-w-0 items-center gap-4">
         {focusedStream ? (
           <button
-            className="inline-flex items-center gap-2 rounded-md py-2 text-xs text-zinc-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            className="inline-flex shrink-0 items-center gap-2 rounded-md py-2 text-xs text-zinc-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
             type="button"
             onClick={onBack}
           >
@@ -30,27 +28,39 @@ export function DashboardHeader({
             >
               <Video size={17} />
             </div>
-            <span className="whitespace-nowrap text-sm font-semibold tracking-tight">
+            <span className="text-sm font-semibold tracking-tight whitespace-nowrap">
               Skylark <span className="font-normal text-zinc-400">Stream</span>
             </span>
           </>
         )}
         {focusedStream && (
-          <span className="max-w-[34vw] truncate text-[13px] text-zinc-400 sm:max-w-[360px]">
-            {focusedStream.name}
-          </span>
+          <>
+            <span className="h-6 w-px shrink-0 bg-zinc-800" aria-hidden="true" />
+            <div className="min-w-0">
+              <span className="block text-[9px] font-medium uppercase tracking-[0.12em] text-zinc-500">
+                Stream
+              </span>
+              <span className="block max-w-[34vw] truncate text-xs font-medium text-zinc-200 sm:max-w-[360px]">
+                {focusedStream.name}
+              </span>
+            </div>
+          </>
         )}
       </div>
 
       <div className="flex items-center gap-2.5 sm:gap-6">
         <div
-          className="hidden items-center gap-2 font-mono text-[11px] text-zinc-400 sm:flex"
+          className="flex items-center gap-2 font-mono text-[10px] text-zinc-400 sm:text-[11px]"
           aria-live="polite"
         >
-          <span className="size-[7px] rounded-full bg-zinc-600" />
-          <span title={`${activeCount} active connections`}>
-            <strong className="font-medium text-zinc-300">{liveCount}</strong>{" "}
-            of {streamCount} live
+          <span
+            className={`size-[7px] rounded-full ${activeCount > 0 ? "bg-emerald-400" : "bg-zinc-600"}`}
+          />
+          <span
+            className={activeCount > 0 ? "text-emerald-400" : "text-zinc-400"}
+            title={`${activeCount} active stream connections`}
+          >
+            <strong className="font-medium">{activeCount}</strong> Active
           </span>
         </div>
         <Button

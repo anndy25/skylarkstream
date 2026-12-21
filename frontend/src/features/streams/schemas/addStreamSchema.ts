@@ -20,5 +20,9 @@ export const addStreamSchema: yup.ObjectSchema<AddStreamFormValues> =
           return false;
         }
       }),
-    name: yup.string().trim().max(64, "Use 64 characters or fewer.").defined(),
+    name: yup
+      .string()
+      .trim()
+      .required("Enter a stream name.")
+      .max(35, "Use 35 characters or fewer."),
   });

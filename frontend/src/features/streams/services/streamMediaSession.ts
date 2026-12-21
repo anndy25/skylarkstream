@@ -16,6 +16,7 @@ export class StreamMediaSession implements StreamMediaHandle {
   private units: MediaUnit[] = [];
   private generation = 0;
   private paused: boolean;
+  private playPending = false;
   private latestPausedFragment: ArrayBuffer | null = null;
   private resumeAtLiveEdge = false;
 
@@ -35,7 +36,11 @@ export class StreamMediaSession implements StreamMediaHandle {
     this.initializationReceived = false;
     this.units = [];
     this.latestPausedFragment = null;
-    this.resumeAtLiveEdge = false;
+    this.playPending = false;
+    // New and reconnected sessions must start from the newest buffered media.
+    // RTSP timestamps may not begin at zero, so leaving currentTime at zero can
+    // keep the element outside the available ranges until the user resumes it.
+    this.resumeAtLiveEdge = true;
 
     try {
       const generation = this.generation;
@@ -89,6 +94,7 @@ export class StreamMediaSession implements StreamMediaHandle {
     this.paused = paused;
     if (paused) {
       this.video.pause();
+      this.playPending = false;
       this.latestPausedFragment = null;
       this.units = this.units.filter((unit) => unit.initialization);
       return;
@@ -140,6 +146,7 @@ export class StreamMediaSession implements StreamMediaHandle {
     if (!sourceBuffer || sourceBuffer.updating) return;
     if (!unit) {
       this.seekToLiveEdge(sourceBuffer);
+      if (sourceBuffer.buffered.length > 0) this.ensurePlaying();
       return;
     }
 
@@ -163,8 +170,6 @@ export class StreamMediaSession implements StreamMediaHandle {
     try {
       sourceBuffer.appendBuffer(unit.data);
       this.units.shift();
-      if (!unit.initialization && !this.paused)
-        void this.video.play().catch(() => undefined);
     } catch (error) {
       if (
         error instanceof DOMException &&
@@ -184,7 +189,17 @@ export class StreamMediaSession implements StreamMediaHandle {
     const rangeEnd = sourceBuffer.buffered.end(lastRange);
     this.video.currentTime = Math.max(rangeStart, rangeEnd - 0.05);
     this.resumeAtLiveEdge = false;
-    void this.video.play().catch(() => undefined);
+  }
+
+  private ensurePlaying() {
+    if (this.paused || !this.video.paused || this.playPending) return;
+    this.playPending = true;
+    void this.video
+      .play()
+      .catch(() => undefined)
+      .finally(() => {
+        this.playPending = false;
+      });
   }
 
   private removeOldestBufferedRange(sourceBuffer: SourceBuffer) {
@@ -217,6 +232,7 @@ export class StreamMediaSession implements StreamMediaHandle {
       }
     }
     this.video.pause();
+    this.playPending = false;
     this.video.removeAttribute("src");
     this.video.load();
     if (this.objectUrl) URL.revokeObjectURL(this.objectUrl);

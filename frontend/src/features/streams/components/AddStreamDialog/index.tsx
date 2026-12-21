@@ -117,8 +117,8 @@ export function AddStreamDialog({
               >
                 <span>
                   Stream name{" "}
-                  <span className="ml-1 text-[10px] font-normal text-zinc-500">
-                    Optional
+                  <span className="ml-1 text-red-400" aria-hidden="true">
+                    *
                   </span>
                 </span>
                 <input
@@ -135,11 +135,7 @@ export function AddStreamDialog({
                     touched.name && errors.name && "border-red-400",
                   )}
                   aria-invalid={Boolean(touched.name && errors.name)}
-                  aria-describedby={
-                    touched.name && errors.name
-                      ? "stream-name-error"
-                      : undefined
-                  }
+                  aria-describedby={touched.name && errors.name ? "stream-name-error" : undefined}
                 />
                 {touched.name && errors.name && (
                   <span

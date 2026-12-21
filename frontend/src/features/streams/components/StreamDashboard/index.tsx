@@ -5,6 +5,7 @@ import { DashboardHeader } from "./components/DashboardHeader";
 import { EmptyStreamState } from "./components/EmptyStreamState";
 import { LoadingState } from "./components/LoadingState";
 import { useStreamDashboard } from "./hooks/useStreamDashboard";
+import { cn } from "@/lib/utils";
 
 export function StreamDashboard() {
   const dashboard = useStreamDashboard();
@@ -23,7 +24,12 @@ export function StreamDashboard() {
       />
 
       <main
-        className={`flex min-h-[calc(100vh-4rem)] flex-1 flex-col p-3 sm:p-4 lg:p-6 xl:h-[calc(100vh-4rem)]${dashboard.focusedStream ? " justify-center" : ""}`}
+        className={cn(
+          "flex min-h-[calc(100vh-4rem)] flex-1 flex-col",
+          dashboard.focusedStream
+            ? "h-[calc(100vh-4rem)] min-h-0 p-0"
+            : "p-3 sm:p-4 lg:p-6 xl:h-[calc(100vh-4rem)]",
+        )}
       >
         {dashboard.hydrationHadError && (
           <div

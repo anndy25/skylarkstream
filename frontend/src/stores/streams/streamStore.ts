@@ -97,6 +97,17 @@ export const useStreamStore = create<StreamStore>()(
       hydrationHadError: false,
       addStream: (draft) => {
         const rtspUrl = draft.rtspUrl.trim();
+        const normalizedUrl = rtspUrl.replace(/\/+$/, "").toLowerCase();
+        if (
+          useStreamStore
+            .getState()
+            .streams.some(
+              (stream) =>
+                stream.rtspUrl.replace(/\/+$/, "").toLowerCase() ===
+                normalizedUrl,
+            )
+        )
+          return null;
         const name = draft.name?.trim() || lastPathSegment(rtspUrl);
         const stream: StreamRecord = {
           id: createStreamId(),

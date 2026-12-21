@@ -32,9 +32,19 @@ export function StreamCard({
     <article
       className={cn(
         "flex min-h-[250px] min-w-0 flex-col overflow-hidden rounded-xl border border-zinc-800 bg-[#141416] md:min-h-[210px]",
-        isFocused && "min-h-[min(68vh,620px)] sm:min-h-[min(70vh,760px)]",
+        runtime.status === "live" && "cursor-pointer",
+        isFocused && "h-full min-h-0 rounded-none border-0",
         className,
       )}
+      onClick={(event) => {
+        if (runtime.status !== "live") return;
+        if (
+          event.target instanceof Element &&
+          event.target.closest("button, a, input, select, textarea")
+        )
+          return;
+        togglePause();
+      }}
     >
       <div
         className="relative grid min-h-0 flex-1 place-items-center overflow-hidden bg-[#060607]"
@@ -48,7 +58,20 @@ export function StreamCard({
           playsInline
           aria-label={`${stream.name} live video`}
         />
-        {(runtime.status !== "live" || runtime.isPaused) && (
+        {runtime.status === "live" && runtime.isPaused && (
+          <button
+            className="absolute inset-0 z-10 grid cursor-pointer place-items-center bg-black/35 text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
+            type="button"
+            onClick={togglePause}
+            aria-label={`Resume ${stream.name}`}
+          >
+            <span className="flex flex-col items-center gap-2 rounded-lg bg-black/75 px-5 py-4 text-xs text-zinc-200">
+              <Play size={24} />
+              <span>Paused · click to resume</span>
+            </span>
+          </button>
+        )}
+        {runtime.status !== "live" && (
           <div
             className="relative z-10 flex flex-col items-center gap-2 px-5 py-4 text-xs text-center rounded-lg bg-black/75 text-zinc-300"
             role={runtime.status === "error" ? "alert" : "status"}
@@ -57,8 +80,6 @@ export function StreamCard({
               <AlertCircle size={22} className="text-red-400" />
             ) : runtime.status === "reconnecting" ? (
               <RefreshCw size={22} className="animate-spin text-amber-400" />
-            ) : runtime.isPaused ? (
-              <Pause size={22} className="text-zinc-300" />
             ) : (
               <Video size={22} className="text-zinc-500" />
             )}

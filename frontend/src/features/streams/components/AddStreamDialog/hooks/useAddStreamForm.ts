@@ -7,7 +7,7 @@ import { addStreamSchema } from "@/features/streams/schemas/addStreamSchema";
 import type { StreamDraft } from "@/features/streams/types";
 
 export function useAddStreamForm(
-  onAddStream: (draft: StreamDraft) => void,
+  onAddStream: (draft: StreamDraft) => unknown,
   onOpenChange: (open: boolean) => void,
 ) {
   const handleSubmit = useCallback(
@@ -15,7 +15,11 @@ export function useAddStreamForm(
       values: AddStreamFormValues,
       helpers: FormikHelpers<AddStreamFormValues>,
     ) => {
-      onAddStream({ rtspUrl: values.rtspUrl.trim(), name: values.name.trim() });
+      const added = onAddStream({ rtspUrl: values.rtspUrl.trim(), name: values.name.trim() });
+      if (added === null || added === false) {
+        helpers.setFieldError("rtspUrl", "This stream has already been added.");
+        return;
+      }
       helpers.resetForm();
       onOpenChange(false);
     },

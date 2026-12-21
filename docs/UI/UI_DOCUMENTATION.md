@@ -79,7 +79,7 @@ The application is a **single-page viewport-locked workspace** on desktop (`lg:h
    - _Right zone:_ Live stream counter (`6 of 8 live`, hidden on narrow mobile widths) and the primary **Add Stream** button.
 2. **Main Content Viewport (`<main>`)**
    - Switches cleanly between three mutually exclusive modes:
-     - **Grid View:** Automatic Google Meet–style layout displaying up to **6 streams per page** plus the conditional pagination bar.
+     - **Grid View:** Responsive layout displaying up to **4 streams per page** in a 2 × 2 grid plus the conditional pagination bar.
      - **Single-Stream View:** Dedicated full-viewport frame displaying one selected stream (`max-w-6xl` centered).
      - **Empty State:** Dashed-border panel prompting the user to add the first stream when `streams.length === 0`.
 3. **Pagination Bar (`<nav>`)**
@@ -99,7 +99,7 @@ Each card (`StreamCard.tsx`) uses a vertical flex layout:
 
 ### Automatic Google Meet–Style Grid Rules
 
-No manual layout switcher is shown. Columns and row placement adapt automatically to the number of streams visible on the **current page** (maximum 3 columns, 6 streams per page):
+No manual layout switcher is shown. Columns and row placement adapt automatically to the number of streams visible on the **current page** (maximum 2 columns, 4 streams per page):
 
 | Streams on Page | Desktop Grid Structure             | Implementation Strategy                                                                          |
 | :-------------: | :--------------------------------- | :----------------------------------------------------------------------------------------------- |
@@ -107,14 +107,12 @@ No manual layout switcher is shown. Columns and row placement adapt automaticall
 |      **2**      | `2 × 1` (Vertically centered 16:9) | `grid-cols-1 md:grid-cols-2 md:grid-rows-1 items-center`, tiles use `md:aspect-video md:my-auto` |
 |      **3**      | `2 + 1` (Top 2, bottom 1 centered) | `md:grid-cols-4 md:grid-rows-2`; tiles 1–2 span 2 cols, tile 3 spans 2 cols starting at col 2    |
 |      **4**      | `2 × 2` (Symmetric quad)           | `md:grid-cols-2 md:grid-rows-2`                                                                  |
-|      **5**      | `3 + 2` (Top 3, bottom 2 centered) | `lg:grid-cols-6 lg:grid-rows-2`; tiles 1–3 span 2 cols, tiles 4–5 start at cols 2 & 4            |
-|      **6**      | `3 × 2` (Full matrix)              | `lg:grid-cols-3 lg:grid-rows-2`                                                                  |
 
 ### Responsive Breakpoints
 
 - **Mobile (`< 640px`):** Single-column vertical stack, live counter hidden in header, `Open` and `Previous`/`Next` labels collapse to crisp icon-only controls to prevent wrapping.
 - **Tablet (`640px – 1023px`):** 2-column grid for multi-stream pages with vertical scrolling as needed.
-- **Desktop (`>= 1024px`):** Viewport-locked height (`calc(100vh - 4rem)`), exact centered `2+1` and `3+2` rows with identical tile sizes.
+- **Desktop (`>= 1024px`):** Viewport-locked height (`calc(100vh - 4rem)`), with up to four streams arranged in a symmetric 2 × 2 grid.
 
 ---
 
@@ -132,7 +130,7 @@ No manual layout switcher is shown. Columns and row placement adapt automaticall
 | **Stream Card**           | **Open**                     | Opens the selected stream alone in the dedicated Single-Stream View frame.                                                                                                                       |
 | **Stream Card**           | **Retry** (Error state)      | Transitions stream from `error` → `reconnecting` (spinner) and recovers to `live` after a simulated handshake delay (`1.2s`).                                                                    |
 | **Stream Card**           | **Remove**                   | Deletes the stream. If viewing that stream in Single View, automatically returns to the grid. If deleting the last item on the final page, clamps `currentPage` down to the previous valid page. |
-| **Pagination**            | **Previous / Page # / Next** | Slices `streams` in chunks of **6 streams per page** (`STREAMS_PER_PAGE = 6`). Disables `Previous` on Page 1 and `Next` on the last page. Automatically hides when `totalPages <= 1`.            |
+| **Pagination**            | **Previous / Page # / Next** | Slices `streams` in chunks of **4 streams per page** (`STREAMS_PER_PAGE = 4`). Disables `Previous` on Page 1 and `Next` on the last page. Automatically hides when `totalPages <= 1`.            |
 
 ---
 

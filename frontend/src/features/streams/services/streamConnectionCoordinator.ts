@@ -304,6 +304,8 @@ class StreamConnectionCoordinator {
     if (!this.isCurrent(entry, generation)) return;
     entry.terminalFailure = true;
     this.setStatus(entry, "error", message);
+    entry.mediaSession?.dispose();
+    entry.mediaSession = null;
     if (entry.socket && entry.socket.readyState < WebSocket.CLOSING)
       entry.socket.close();
   }

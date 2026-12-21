@@ -13,7 +13,7 @@ export type StreamStore = {
   currentPage: number;
   isHydrated: boolean;
   hydrationHadError: boolean;
-  addStream: (draft: StreamDraft) => StreamRecord;
+  addStream: (draft: StreamDraft) => StreamRecord | null;
   removeStream: (id: string) => void;
   setCurrentPage: (page: number) => void;
   setHydrationComplete: (hadError?: boolean) => void;

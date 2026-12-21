@@ -1,4 +1,5 @@
 import type { StreamRuntimeSnapshot } from "./streamConnectionTypes";
+import { STREAMS_PER_PAGE } from "@/features/streams/constants";
 
 export const EMPTY_STREAM_RUNTIME: StreamRuntimeSnapshot = {
   status: "idle",
@@ -9,7 +10,7 @@ export const MAX_APPEND_QUEUE = 8;
 export const LIVE_BUFFER_SECONDS = 30;
 export const BACKEND_WS_URL =
   import.meta.env.VITE_BACKEND_WS_URL || "ws://localhost:8080";
-export const MAX_ALLOWED_ACTIVE_STREAMS = 6;
+export const MAX_ALLOWED_ACTIVE_STREAMS = STREAMS_PER_PAGE;
 
 const configuredActiveStreams = Number(import.meta.env.VITE_MAX_ACTIVE_STREAMS);
 export const MAX_ACTIVE_STREAMS =
