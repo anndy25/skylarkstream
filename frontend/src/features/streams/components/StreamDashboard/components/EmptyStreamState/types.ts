@@ -1,3 +1,3 @@
 export type EmptyStreamStateProps = {
-  onAdd: () => void
-}
+  onAdd: () => void;
+};

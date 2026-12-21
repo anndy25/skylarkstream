@@ -1,20 +1,20 @@
-import type { StreamDraft, StreamRecord } from '@/features/streams/types'
+import type { StreamDraft, StreamRecord } from "@/features/streams/types";
 
 export type PersistedStreamState = {
-  streams: StreamRecord[]
-}
+  streams: StreamRecord[];
+};
 
 export type PersistedStreamPayload = {
-  streams?: unknown
-}
+  streams?: unknown;
+};
 
 export type StreamStore = {
-  streams: StreamRecord[]
-  currentPage: number
-  isHydrated: boolean
-  hydrationHadError: boolean
-  addStream: (draft: StreamDraft) => StreamRecord
-  removeStream: (id: string) => void
-  setCurrentPage: (page: number) => void
-  setHydrationComplete: (hadError?: boolean) => void
-}
+  streams: StreamRecord[];
+  currentPage: number;
+  isHydrated: boolean;
+  hydrationHadError: boolean;
+  addStream: (draft: StreamDraft) => StreamRecord;
+  removeStream: (id: string) => void;
+  setCurrentPage: (page: number) => void;
+  setHydrationComplete: (hadError?: boolean) => void;
+};

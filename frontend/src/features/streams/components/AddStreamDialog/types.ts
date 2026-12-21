@@ -1,12 +1,12 @@
-import type { StreamDraft } from '@/features/streams/types'
+import type { StreamDraft } from "@/features/streams/types";
 
 export type AddStreamDialogProps = {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  onAddStream: (draft: StreamDraft) => void
-}
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onAddStream: (draft: StreamDraft) => void;
+};
 
 export type AddStreamFormValues = {
-  rtspUrl: string
-  name: string
-}
+  rtspUrl: string;
+  name: string;
+};

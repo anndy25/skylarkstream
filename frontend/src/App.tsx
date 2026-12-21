@@ -1,7 +1,7 @@
-import { StreamDashboard } from './features/streams/components/StreamDashboard'
+import { StreamDashboard } from "./features/streams/components/StreamDashboard";
 
 function App() {
-  return <StreamDashboard />
+  return <StreamDashboard />;
 }
 
-export default App
+export default App;

@@ -1,15 +1,15 @@
-import { AddStreamDialog } from '@/features/streams/components/AddStreamDialog'
-import { Pagination } from '@/features/streams/components/Pagination'
-import { StreamGrid } from '@/features/streams/components/StreamGrid'
-import { DashboardHeader } from './components/DashboardHeader'
-import { EmptyStreamState } from './components/EmptyStreamState'
-import { LoadingState } from './components/LoadingState'
-import { useStreamDashboard } from './hooks/useStreamDashboard'
+import { AddStreamDialog } from "@/features/streams/components/AddStreamDialog";
+import { Pagination } from "@/features/streams/components/Pagination";
+import { StreamGrid } from "@/features/streams/components/StreamGrid";
+import { DashboardHeader } from "./components/DashboardHeader";
+import { EmptyStreamState } from "./components/EmptyStreamState";
+import { LoadingState } from "./components/LoadingState";
+import { useStreamDashboard } from "./hooks/useStreamDashboard";
 
 export function StreamDashboard() {
-  const dashboard = useStreamDashboard()
+  const dashboard = useStreamDashboard();
 
-  if (!dashboard.isHydrated) return <LoadingState />
+  if (!dashboard.isHydrated) return <LoadingState />;
 
   return (
     <div className="flex min-h-screen flex-col bg-[#0a0a0b] font-sans text-zinc-100">
@@ -22,10 +22,16 @@ export function StreamDashboard() {
         onAdd={dashboard.openAddDialog}
       />
 
-      <main className={`flex min-h-[calc(100vh-4rem)] flex-1 flex-col p-3 sm:p-4 lg:p-6 xl:h-[calc(100vh-4rem)]${dashboard.focusedStream ? ' justify-center' : ''}`}>
+      <main
+        className={`flex min-h-[calc(100vh-4rem)] flex-1 flex-col p-3 sm:p-4 lg:p-6 xl:h-[calc(100vh-4rem)]${dashboard.focusedStream ? " justify-center" : ""}`}
+      >
         {dashboard.hydrationHadError && (
-          <div className="mx-auto mb-3 w-full max-w-[720px] rounded-lg border border-amber-900 bg-amber-950/50 px-3 py-2.5 text-xs text-amber-400" role="status">
-            Saved stream data could not be read. The local stream list has been reset.
+          <div
+            className="mx-auto mb-3 w-full max-w-[720px] rounded-lg border border-amber-900 bg-amber-950/50 px-3 py-2.5 text-xs text-amber-400"
+            role="status"
+          >
+            Saved stream data could not be read. The local stream list has been
+            reset.
           </div>
         )}
 
@@ -57,5 +63,5 @@ export function StreamDashboard() {
         onAddStream={dashboard.addStream}
       />
     </div>
-  )
+  );
 }
