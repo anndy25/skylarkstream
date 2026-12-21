@@ -5,6 +5,7 @@ export type StreamConnectionStatus = 'idle' | 'queued' | 'starting' | 'live' | '
 export type StreamRuntimeSnapshot = {
   status: StreamConnectionStatus
   errorMessage: string | null
+  isPaused: boolean
 }
 
 export type ConnectionCounts = {
@@ -18,6 +19,7 @@ export type MediaUnit = { data: ArrayBuffer; initialization: boolean }
 export type StreamMediaHandle = {
   reset: () => boolean
   append: (data: ArrayBuffer) => void
+  setPaused: (paused: boolean) => void
   dispose: () => void
 }
 

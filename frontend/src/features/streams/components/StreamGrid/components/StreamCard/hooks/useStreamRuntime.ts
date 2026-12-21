@@ -19,5 +19,6 @@ export function useStreamRuntime(stream: StreamRecord) {
   }, [stream])
 
   const retry = useCallback(() => streamConnectionCoordinator.retry(stream.id), [stream.id])
-  return { videoRef, runtime, retry }
+  const togglePause = useCallback(() => streamConnectionCoordinator.togglePause(stream.id), [stream.id])
+  return { videoRef, runtime, retry, togglePause }
 }

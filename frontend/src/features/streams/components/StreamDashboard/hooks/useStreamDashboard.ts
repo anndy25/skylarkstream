@@ -46,6 +46,7 @@ export function useStreamDashboard() {
   useEffect(() => () => streamConnectionCoordinator.reconcile([]), [])
 
   function handleRemoveStream(id: string) {
+    streamConnectionCoordinator.removeStream(id)
     removeStream(id)
     if (focusedStreamId === id) setFocusedStreamId(null)
   }

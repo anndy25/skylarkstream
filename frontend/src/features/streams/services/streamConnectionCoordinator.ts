@@ -113,6 +113,27 @@ class StreamConnectionCoordinator {
     this.fillSlots()
   }
 
+  removeStream(id: string) {
+    this.desired = this.desired.filter((stream) => stream.id !== id)
+    this.desiredStreamIds.delete(id)
+    const entry = this.entries.get(id)
+    if (entry) {
+      this.dispose(entry)
+      this.entries.delete(id)
+      this.notifyStatus(id)
+    }
+    this.fillSlots()
+  }
+
+  togglePause(id: string) {
+    const entry = this.entries.get(id)
+    if (!entry || entry.status.status !== 'live' || !entry.mediaSession) return
+    const isPaused = !entry.status.isPaused
+    entry.mediaSession.setPaused(isPaused)
+    entry.status = { ...entry.status, isPaused }
+    this.notifyStatus(id)
+  }
+
   private createEntry(stream: StreamRecord): StreamEntry {
     return {
       stream,
@@ -153,7 +174,11 @@ class StreamConnectionCoordinator {
     if (!video) return
     const generation = ++entry.generation
     entry.mediaSession?.dispose()
-    entry.mediaSession = new StreamMediaSession(video, (message) => this.fail(entry, generation, message))
+    entry.mediaSession = new StreamMediaSession(
+      video,
+      (message) => this.fail(entry, generation, message),
+      entry.status.isPaused,
+    )
     if (!entry.mediaSession.reset()) return
 
     let socket: WebSocket
@@ -231,7 +256,7 @@ class StreamConnectionCoordinator {
 
   private setStatus(entry: StreamEntry, status: StreamConnectionStatus, errorMessage: string | null = null) {
     if (entry.status.status === status && entry.status.errorMessage === errorMessage) return
-    entry.status = { status, errorMessage }
+    entry.status = { ...entry.status, status, errorMessage }
     this.notifyStatus(entry.stream.id)
     this.publishCounts()
   }

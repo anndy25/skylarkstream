@@ -12,10 +12,14 @@ export class StreamMediaSession implements StreamMediaHandle {
   private initializationReceived = false
   private units: MediaUnit[] = []
   private generation = 0
+  private paused: boolean
+  private latestPausedFragment: ArrayBuffer | null = null
+  private resumeAtLiveEdge = false
 
-  constructor(video: HTMLVideoElement, onError: (message: string) => void) {
+  constructor(video: HTMLVideoElement, onError: (message: string) => void, initiallyPaused = false) {
     this.video = video
     this.onError = onError
+    this.paused = initiallyPaused
   }
 
   reset(): boolean {
@@ -23,6 +27,8 @@ export class StreamMediaSession implements StreamMediaHandle {
     this.generation += 1
     this.initializationReceived = false
     this.units = []
+    this.latestPausedFragment = null
+    this.resumeAtLiveEdge = false
 
     try {
       const generation = this.generation
@@ -57,6 +63,11 @@ export class StreamMediaSession implements StreamMediaHandle {
       this.initializationReceived = true
     }
 
+    if (!initialization && this.paused) {
+      this.latestPausedFragment = data
+      return
+    }
+
     if (this.units.length >= MAX_APPEND_QUEUE) {
       this.onError('The browser could not keep up with this stream.')
       return
@@ -65,9 +76,33 @@ export class StreamMediaSession implements StreamMediaHandle {
     this.flush()
   }
 
+  setPaused(paused: boolean) {
+    if (this.paused === paused) return
+    this.paused = paused
+    if (paused) {
+      this.video.pause()
+      this.latestPausedFragment = null
+      this.units = this.units.filter((unit) => unit.initialization)
+      return
+    }
+
+    this.resumeAtLiveEdge = true
+    if (this.latestPausedFragment) {
+      this.units = [
+        ...this.units.filter((unit) => unit.initialization),
+        { data: this.latestPausedFragment, initialization: false },
+      ]
+      this.latestPausedFragment = null
+    }
+    this.flush()
+  }
+
   dispose() {
     this.generation += 1
     this.disposeMedia()
+    this.units = []
+    this.latestPausedFragment = null
+    this.resumeAtLiveEdge = false
   }
 
   private flush() {
@@ -92,7 +127,11 @@ export class StreamMediaSession implements StreamMediaHandle {
 
     const sourceBuffer = this.sourceBuffer
     const unit = this.units[0]
-    if (!sourceBuffer || !unit || sourceBuffer.updating) return
+    if (!sourceBuffer || sourceBuffer.updating) return
+    if (!unit) {
+      this.seekToLiveEdge(sourceBuffer)
+      return
+    }
 
     if (!unit.initialization && sourceBuffer.buffered.length > 0) {
       const firstStart = sourceBuffer.buffered.start(0)
@@ -111,7 +150,7 @@ export class StreamMediaSession implements StreamMediaHandle {
     try {
       sourceBuffer.appendBuffer(unit.data)
       this.units.shift()
-      if (!unit.initialization) void this.video.play().catch(() => undefined)
+      if (!unit.initialization && !this.paused) void this.video.play().catch(() => undefined)
     } catch (error) {
       if (error instanceof DOMException && error.name === 'QuotaExceededError') {
         this.removeOldestBufferedRange(sourceBuffer)
@@ -119,6 +158,16 @@ export class StreamMediaSession implements StreamMediaHandle {
         this.onError('The browser could not decode this stream.')
       }
     }
+  }
+
+  private seekToLiveEdge(sourceBuffer: SourceBuffer) {
+    if (!this.resumeAtLiveEdge || sourceBuffer.buffered.length === 0) return
+    const lastRange = sourceBuffer.buffered.length - 1
+    const rangeStart = sourceBuffer.buffered.start(lastRange)
+    const rangeEnd = sourceBuffer.buffered.end(lastRange)
+    this.video.currentTime = Math.max(rangeStart, rangeEnd - 0.05)
+    this.resumeAtLiveEdge = false
+    void this.video.play().catch(() => undefined)
   }
 
   private removeOldestBufferedRange(sourceBuffer: SourceBuffer) {

@@ -1,6 +1,6 @@
 import type { StreamRuntimeSnapshot } from './streamConnectionTypes'
 
-export const EMPTY_STREAM_RUNTIME: StreamRuntimeSnapshot = { status: 'idle', errorMessage: null }
+export const EMPTY_STREAM_RUNTIME: StreamRuntimeSnapshot = { status: 'idle', errorMessage: null, isPaused: false }
 export const MAX_APPEND_QUEUE = 8
 export const LIVE_BUFFER_SECONDS = 30
 export const BACKEND_WS_URL = import.meta.env.VITE_BACKEND_WS_URL || 'ws://localhost:8080'
