@@ -1,8 +1,6 @@
 import * as yup from 'yup'
 
-import type { AddStreamFormValues } from '@/features/streams/types'
-
-export const ADD_STREAM_INITIAL_VALUES: AddStreamFormValues = { rtspUrl: '', name: '' }
+import type { AddStreamFormValues } from '@/features/streams/components/AddStreamDialog/types'
 
 export const addStreamSchema: yup.ObjectSchema<AddStreamFormValues> = yup.object({
   rtspUrl: yup

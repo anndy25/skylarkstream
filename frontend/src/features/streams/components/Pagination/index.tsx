@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { STREAMS_PER_PAGE } from '@/features/streams/constants'
-import type { PaginationProps } from '@/features/streams/types'
+import type { PaginationProps } from './types'
 import { cn } from '@/lib/utils'
 
 export function Pagination({ currentPage, totalPages, totalStreams, onPageChange }: PaginationProps) {

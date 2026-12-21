@@ -60,6 +60,12 @@ frontend/src/
 
 Keep feature-specific code inside `features/<feature>/`; promote code to global folders only when multiple features genuinely share it. Avoid duplicating types, constants, services, or UI. Do not create `useLogic`, `useConnect`, or `useForm` for every component: extract hooks when logic is substantial, reusable, or easier to test independently.
 
+## Import paths
+
+- Use `./file` for imports from the same folder or a child folder.
+- Use the configured `@/` alias for imports from sibling or parent folders.
+- Do not use parent-relative paths such as `../file`.
+
 ## Routing and file placement
 
 - When routing is needed, add the route tree in `frontend/src/routers/` (for example, `frontend/src/routers/index.tsx`) using `createBrowserRouter`. Mount one `RouterProvider` at the app root. Keep page components under `frontend/src/pages/` or within a feature when they are feature-owned.

@@ -1,7 +1,7 @@
 import { Plus, Video } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
-import type { EmptyStreamStateProps } from '@/features/streams/types'
+import type { EmptyStreamStateProps } from './types'
 
 export function EmptyStreamState({ onAdd }: EmptyStreamStateProps) {
   return (

@@ -1,9 +1,9 @@
 import { AlertCircle, Maximize2, Pause, RefreshCw, Trash2, Video } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
-import { useStreamRuntime } from '@/features/streams/components/StreamGrid/components/StreamCard/hooks/useStreamRuntime'
-import type { StreamCardProps } from '@/features/streams/types'
-import { getStatusDotClassName, getStatusLabel, safeDisplayURL } from '@/features/streams/components/StreamGrid/components/StreamCard/utils'
+import type { StreamCardProps } from './types'
+import { useStreamRuntime } from './hooks/useStreamRuntime'
+import { getStatusDotClassName, getStatusLabel, safeDisplayURL } from './utils'
 import { cn } from '@/lib/utils'
 
 export function StreamCard({ stream, index, className, isFocused = false, onOpen, onRemove }: StreamCardProps) {

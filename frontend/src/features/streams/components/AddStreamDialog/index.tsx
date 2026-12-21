@@ -2,7 +2,7 @@ import { Formik } from 'formik'
 import { Plus } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
-import { useAddStreamForm } from '@/features/streams/components/AddStreamDialog/hooks/useAddStreamForm'
+import { useAddStreamForm } from './hooks/useAddStreamForm'
 import {
   Dialog,
   DialogContent,
@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import type { AddStreamDialogProps } from '@/features/streams/types'
+import type { AddStreamDialogProps } from './types'
 import { cn } from '@/lib/utils'
 
 export function AddStreamDialog({ open, onOpenChange, onAddStream }: AddStreamDialogProps) {

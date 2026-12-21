@@ -1,12 +1,7 @@
-type Box = {
-  type: string
-  start: number
-  payloadStart: number
-  end: number
-}
+import type { AvcConfiguration, Fmp4Box } from './fmp4CodecTypes'
 
-function boxesIn(data: Uint8Array, start: number, end: number): Box[] {
-  const boxes: Box[] = []
+function boxesIn(data: Uint8Array, start: number, end: number): Fmp4Box[] {
+  const boxes: Fmp4Box[] = []
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength)
   let cursor = start
 
@@ -34,11 +29,11 @@ function boxesIn(data: Uint8Array, start: number, end: number): Box[] {
   return boxes
 }
 
-function child(box: Box, data: Uint8Array, type: string): Box | undefined {
+function child(box: Fmp4Box, data: Uint8Array, type: string): Fmp4Box | undefined {
   return boxesIn(data, box.payloadStart, box.end).find((candidate) => candidate.type === type)
 }
 
-function findAvcConfiguration(data: Uint8Array): { sampleType: string; box: Box } | undefined {
+function findAvcConfiguration(data: Uint8Array): AvcConfiguration | undefined {
   const moov = boxesIn(data, 0, data.length).find((box) => box.type === 'moov')
   if (!moov) return undefined
 

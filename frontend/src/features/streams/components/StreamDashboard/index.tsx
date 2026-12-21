@@ -1,10 +1,10 @@
 import { AddStreamDialog } from '@/features/streams/components/AddStreamDialog'
 import { Pagination } from '@/features/streams/components/Pagination'
 import { StreamGrid } from '@/features/streams/components/StreamGrid'
-import { DashboardHeader } from '@/features/streams/components/StreamDashboard/components/DashboardHeader'
-import { EmptyStreamState } from '@/features/streams/components/StreamDashboard/components/EmptyStreamState'
-import { LoadingState } from '@/features/streams/components/StreamDashboard/components/LoadingState'
-import { useStreamDashboard } from '@/features/streams/components/StreamDashboard/hooks/useStreamDashboard'
+import { DashboardHeader } from './components/DashboardHeader'
+import { EmptyStreamState } from './components/EmptyStreamState'
+import { LoadingState } from './components/LoadingState'
+import { useStreamDashboard } from './hooks/useStreamDashboard'
 
 export function StreamDashboard() {
   const dashboard = useStreamDashboard()

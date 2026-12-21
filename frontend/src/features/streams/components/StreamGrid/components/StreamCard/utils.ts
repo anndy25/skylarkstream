@@ -1,3 +1,6 @@
+import { STREAM_STATUS_DOT_CLASSES, STREAM_STATUS_LABELS } from './constants'
+import type { StreamConnectionStatus } from '@/features/streams/services/streamConnectionTypes'
+
 export function safeDisplayURL(raw: string): string {
   try {
     const url = new URL(raw)
@@ -8,26 +11,10 @@ export function safeDisplayURL(raw: string): string {
   }
 }
 
-export function getStatusLabel(status: string): string {
-  const labels: Record<string, string> = {
-    idle: 'Ready',
-    queued: 'Waiting for a stream slot',
-    starting: 'Connecting',
-    live: 'Live',
-    reconnecting: 'Reconnecting',
-    error: 'Error',
-  }
-  return labels[status] ?? 'Ready'
+export function getStatusLabel(status: StreamConnectionStatus): string {
+  return STREAM_STATUS_LABELS[status]
 }
 
-export function getStatusDotClassName(status: string): string {
-  const classes: Record<string, string> = {
-    idle: 'bg-zinc-500',
-    queued: 'bg-amber-400',
-    starting: 'animate-pulse bg-blue-400',
-    live: 'bg-emerald-400',
-    reconnecting: 'animate-pulse bg-amber-400',
-    error: 'bg-red-400',
-  }
-  return classes[status] ?? classes.idle
+export function getStatusDotClassName(status: StreamConnectionStatus): string {
+  return STREAM_STATUS_DOT_CLASSES[status]
 }

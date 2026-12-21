@@ -1,0 +1,32 @@
+import type { StreamRecord } from '@/features/streams/types'
+
+export type StreamConnectionStatus = 'idle' | 'queued' | 'starting' | 'live' | 'reconnecting' | 'error'
+
+export type StreamRuntimeSnapshot = {
+  status: StreamConnectionStatus
+  errorMessage: string | null
+}
+
+export type ConnectionCounts = {
+  active: number
+  queued: number
+  live: number
+}
+
+export type MediaUnit = { data: ArrayBuffer; initialization: boolean }
+
+export type StreamMediaHandle = {
+  reset: () => boolean
+  append: (data: ArrayBuffer) => void
+  dispose: () => void
+}
+
+export type StreamEntry = {
+  stream: StreamRecord
+  video: HTMLVideoElement | null
+  status: StreamRuntimeSnapshot
+  generation: number
+  socket: WebSocket | null
+  mediaSession: StreamMediaHandle | null
+  retryTimer: ReturnType<typeof setTimeout> | null
+}

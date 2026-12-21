@@ -1,7 +1,7 @@
 import { ArrowLeft, Plus, Video } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
-import type { DashboardHeaderProps } from '@/features/streams/types'
+import type { DashboardHeaderProps } from './types'
 
 export function DashboardHeader({ focusedStream, streamCount, liveCount, activeCount, onBack, onAdd }: DashboardHeaderProps) {
   return (

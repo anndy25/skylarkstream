@@ -2,22 +2,8 @@ import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 
 import { STREAMS_PER_PAGE, STREAM_STORAGE_KEY, STREAM_STORAGE_VERSION } from '@/features/streams/constants'
-import type { StreamDraft, StreamRecord } from '@/features/streams/types'
-
-type PersistedStreamState = {
-  streams: StreamRecord[]
-}
-
-type StreamStore = {
-  streams: StreamRecord[]
-  currentPage: number
-  isHydrated: boolean
-  hydrationHadError: boolean
-  addStream: (draft: StreamDraft) => StreamRecord
-  removeStream: (id: string) => void
-  setCurrentPage: (page: number) => void
-  setHydrationComplete: (hadError?: boolean) => void
-}
+import type { StreamRecord } from '@/features/streams/types'
+import type { PersistedStreamPayload, PersistedStreamState, StreamStore } from './types'
 
 function isStreamRecord(value: unknown): value is StreamRecord {
   if (typeof value !== 'object' || value === null) return false
@@ -45,7 +31,7 @@ function isStreamRecord(value: unknown): value is StreamRecord {
 function readPersistedStreams(value: unknown): StreamRecord[] {
   if (typeof value !== 'object' || value === null || !('streams' in value)) return []
 
-  const streams = (value as { streams?: unknown }).streams
+  const streams = (value as PersistedStreamPayload).streams
   if (!Array.isArray(streams)) return []
 
   const seen = new Set<string>()
