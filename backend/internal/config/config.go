@@ -21,8 +21,11 @@ type Config struct {
 	MaxActivePipelines         int
 	MaxViewersPerPipeline      int
 	SubscriberQueueSize        int
+	SubscriberQueueBytes       int
 	PipelineIdleTimeout        time.Duration
 	RTSPConnectTimeout         time.Duration
+	FFmpegStartupTimeout       time.Duration
+	FFmpegStallTimeout         time.Duration
 	WebSocketPingInterval      time.Duration
 	WebSocketPongTimeout       time.Duration
 	WebSocketWriteTimeout      time.Duration
@@ -47,8 +50,11 @@ func Load() (Config, error) {
 		MaxActivePipelines:         20,
 		MaxViewersPerPipeline:      50,
 		SubscriberQueueSize:        64,
+		SubscriberQueueBytes:       32 << 20,
 		PipelineIdleTimeout:        30 * time.Second,
 		RTSPConnectTimeout:         15 * time.Second,
+		FFmpegStartupTimeout:       20 * time.Second,
+		FFmpegStallTimeout:         15 * time.Second,
 		WebSocketPingInterval:      15 * time.Second,
 		WebSocketPongTimeout:       45 * time.Second,
 		WebSocketWriteTimeout:      10 * time.Second,
@@ -78,6 +84,12 @@ func Load() (Config, error) {
 	if cfg.SubscriberQueueSize, err = positiveInt("SUBSCRIBER_QUEUE_SIZE", cfg.SubscriberQueueSize); err != nil {
 		return Config{}, err
 	}
+	if cfg.SubscriberQueueSize < 3 {
+		return Config{}, fmt.Errorf("SUBSCRIBER_QUEUE_SIZE must be at least 3 for state, initialization, and media data")
+	}
+	if cfg.SubscriberQueueBytes, err = positiveInt("SUBSCRIBER_QUEUE_BYTES", cfg.SubscriberQueueBytes); err != nil {
+		return Config{}, err
+	}
 	if cfg.FFmpegRestartMaxAttempts, err = nonNegativeInt("FFMPEG_RESTART_MAX_ATTEMPTS", cfg.FFmpegRestartMaxAttempts); err != nil {
 		return Config{}, err
 	}
@@ -85,6 +97,12 @@ func Load() (Config, error) {
 		return Config{}, err
 	}
 	if cfg.RTSPConnectTimeout, err = duration("RTSP_CONNECT_TIMEOUT", cfg.RTSPConnectTimeout); err != nil {
+		return Config{}, err
+	}
+	if cfg.FFmpegStartupTimeout, err = duration("FFMPEG_STARTUP_TIMEOUT", cfg.FFmpegStartupTimeout); err != nil {
+		return Config{}, err
+	}
+	if cfg.FFmpegStallTimeout, err = duration("FFMPEG_STALL_TIMEOUT", cfg.FFmpegStallTimeout); err != nil {
 		return Config{}, err
 	}
 	if cfg.WebSocketPingInterval, err = duration("WS_PING_INTERVAL", cfg.WebSocketPingInterval); err != nil {
@@ -96,8 +114,11 @@ func Load() (Config, error) {
 	if cfg.WebSocketWriteTimeout, err = duration("WS_WRITE_TIMEOUT", cfg.WebSocketWriteTimeout); err != nil {
 		return Config{}, err
 	}
-	if cfg.PipelineIdleTimeout <= 0 || cfg.RTSPConnectTimeout <= 0 || cfg.WebSocketPingInterval <= 0 || cfg.WebSocketPongTimeout <= 0 || cfg.WebSocketWriteTimeout <= 0 {
+	if cfg.PipelineIdleTimeout <= 0 || cfg.RTSPConnectTimeout <= 0 || cfg.FFmpegStartupTimeout <= 0 || cfg.FFmpegStallTimeout <= 0 || cfg.WebSocketPingInterval <= 0 || cfg.WebSocketPongTimeout <= 0 || cfg.WebSocketWriteTimeout <= 0 {
 		return Config{}, fmt.Errorf("timeouts must be greater than zero")
+	}
+	if cfg.WebSocketPingInterval >= cfg.WebSocketPongTimeout {
+		return Config{}, fmt.Errorf("WS_PING_INTERVAL must be shorter than WS_PONG_TIMEOUT")
 	}
 
 	for _, rawCIDR := range splitList(os.Getenv("ALLOWED_CAMERA_CIDRS")) {

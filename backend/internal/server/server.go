@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"rtsp-stream-viewer/internal/config"
+	"rtsp-stream-viewer/internal/ffmpeg"
+	"rtsp-stream-viewer/internal/stream"
 )
 
 // Server owns the HTTP server and its readiness state.
@@ -16,6 +18,7 @@ type Server struct {
 	httpServer *http.Server
 	config     config.Config
 	rateLimit  *requestLimiter
+	streams    *stream.Manager
 	ready      atomic.Bool
 }
 
@@ -29,6 +32,7 @@ func New(cfg config.Config) (*Server, error) {
 		config:    cfg,
 		rateLimit: newRequestLimiter(cfg.WebSocketRequestsPerMinute, cfg.RateLimitClientCapacity),
 	}
+	s.streams = stream.NewManager(cfg, ffmpeg.New(cfg))
 	s.ready.Store(true)
 	s.httpServer = &http.Server{
 		Addr:              cfg.ListenAddress,
@@ -45,7 +49,12 @@ func (s *Server) Listen() error { return s.httpServer.ListenAndServe() }
 // Shutdown gracefully stops the HTTP server.
 func (s *Server) Shutdown(ctx context.Context) error {
 	s.ready.Store(false)
-	return s.httpServer.Shutdown(ctx)
+	managerErr := s.streams.Close(ctx)
+	serverErr := s.httpServer.Shutdown(ctx)
+	if managerErr != nil {
+		return managerErr
+	}
+	return serverErr
 }
 
 // Ready reports whether required runtime dependencies are available.
