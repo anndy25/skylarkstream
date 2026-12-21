@@ -26,6 +26,10 @@ func newRouter(s *Server) http.Handler {
 }
 
 func (s *Server) watchStream(c *gin.Context) {
+	if !s.Ready() {
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "stream service is shutting down"})
+		return
+	}
 	if !s.rateLimit.allow(c.Request.RemoteAddr) {
 		c.Header("Retry-After", "60")
 		c.JSON(http.StatusTooManyRequests, gin.H{"error": "too many connection requests"})
@@ -61,6 +65,12 @@ func (s *Server) watchStream(c *gin.Context) {
 		subscription.Close()
 		return
 	}
+	if !s.registerWebSocket(connection) {
+		_ = connection.Close()
+		subscription.Close()
+		return
+	}
+	defer s.unregisterWebSocket(connection)
 	defer connection.Close()
 	defer subscription.Close()
 

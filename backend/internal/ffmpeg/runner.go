@@ -1,11 +1,11 @@
 package ffmpeg
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"os/exec"
 	"strconv"
 	"strings"
@@ -23,7 +23,7 @@ var (
 	ErrPermanentSource = errors.New("RTSP source rejected the stream request")
 )
 
-const maxDiagnosticBytes = 16 << 10
+const maxDiagnosticLine = 4 << 10
 
 // Runner starts FFmpeg processes that read RTSP and emit fragmented MP4.
 // The initial stream-copy profile expects browser-compatible H.264 video and omits audio.
@@ -51,6 +51,9 @@ type Session struct {
 	cancel context.CancelFunc
 }
 
+// Output returns complete fMP4 units from this process.
+func (s *Session) Output() <-chan media.Unit { return s.Units }
+
 // Start launches one FFmpeg process for the supplied, already validated RTSP URL.
 func (r *Runner) Start(ctx context.Context, source string) (*Session, error) {
 	processCtx, cancel := context.WithCancel(ctx)
@@ -70,6 +73,13 @@ func (r *Runner) Start(ctx context.Context, source string) (*Session, error) {
 		"pipe:1",
 	}
 	command := exec.CommandContext(processCtx, r.path, args...)
+	command.Cancel = func() error {
+		if command.Process == nil {
+			return os.ErrProcessDone
+		}
+		return command.Process.Signal(os.Interrupt)
+	}
+	command.WaitDelay = 3 * time.Second
 	stdout, err := command.StdoutPipe()
 	if err != nil {
 		cancel()
@@ -187,12 +197,13 @@ func runProcess(
 
 	waitErr := command.Wait()
 	<-stderrDone
+	diagnostics.inspectLine()
 	if timeoutErr != nil {
 		done <- timeoutErr
 		return
 	}
 	if parserErr != nil {
-		if permanentFailure(diagnostics.String()) {
+		if diagnostics.permanent {
 			done <- ErrPermanentSource
 			return
 		}
@@ -208,7 +219,7 @@ func runProcess(
 		return
 	}
 	if waitErr != nil {
-		if permanentFailure(diagnostics.String()) {
+		if diagnostics.permanent {
 			done <- ErrPermanentSource
 			return
 		}
@@ -219,34 +230,47 @@ func runProcess(
 }
 
 type boundedDiagnostics struct {
-	bytes.Buffer
+	pending    []byte
+	discarding bool
+	permanent  bool
 }
 
 func (d *boundedDiagnostics) Write(p []byte) (int, error) {
 	length := len(p)
-	remaining := maxDiagnosticBytes - d.Len()
-	if remaining > 0 {
-		if length > remaining {
-			p = p[:remaining]
+	for _, value := range p {
+		if value == '\n' {
+			d.inspectLine()
+			continue
 		}
-		_, _ = d.Buffer.Write(p)
+		if !d.discarding {
+			if len(d.pending) < maxDiagnosticLine {
+				d.pending = append(d.pending, value)
+			} else {
+				d.discarding = true
+			}
+		}
 	}
 	return length, nil
 }
 
-func permanentFailure(raw string) bool {
-	message := strings.ToLower(raw)
-	for _, marker := range []string{
-		"401 unauthorized",
-		"403 forbidden",
-		"authentication failed",
-		"unauthorized",
-		"server returned 404",
-		"method describe failed: 404",
-	} {
-		if strings.Contains(message, marker) {
-			return true
+func (d *boundedDiagnostics) inspectLine() {
+	if !d.permanent {
+		message := strings.ToLower(string(d.pending))
+		for _, marker := range []string{
+			"401 unauthorized",
+			"403 forbidden",
+			"authentication failed",
+			"unauthorized",
+			"server returned 404",
+			"method describe failed: 404",
+		} {
+			if strings.Contains(message, marker) {
+				d.permanent = true
+				break
+			}
 		}
 	}
-	return false
+	clear(d.pending)
+	d.pending = d.pending[:0]
+	d.discarding = false
 }

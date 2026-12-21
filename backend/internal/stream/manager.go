@@ -110,6 +110,7 @@ type pipeline struct {
 	wake             chan struct{}
 	waitingForViewer bool
 	workerStarted    bool
+	stopping         bool
 	idleTimer        *time.Timer
 	idleGeneration   uint64
 	init             media.Unit
@@ -122,7 +123,7 @@ type pipeline struct {
 // Manager shares one FFmpeg process across viewers of the same normalized RTSP URL.
 type Manager struct {
 	config    config.Config
-	runner    *ffmpeg.Runner
+	start     pipelineStarter
 	mu        sync.Mutex
 	pipelines map[[32]byte]*pipeline
 	closed    bool
@@ -130,11 +131,25 @@ type Manager struct {
 	workers   sync.WaitGroup
 }
 
+type pipelineSession interface {
+	Output() <-chan media.Unit
+	Wait() error
+	Close()
+}
+
+type pipelineStarter func(context.Context, string) (pipelineSession, error)
+
 // NewManager creates an in-memory shared-pipeline manager.
 func NewManager(cfg config.Config, runner *ffmpeg.Runner) *Manager {
+	return newManager(cfg, func(ctx context.Context, source string) (pipelineSession, error) {
+		return runner.Start(ctx, source)
+	})
+}
+
+func newManager(cfg config.Config, start pipelineStarter) *Manager {
 	return &Manager{
 		config:    cfg,
-		runner:    runner,
+		start:     start,
 		pipelines: make(map[[32]byte]*pipeline),
 	}
 }
@@ -149,6 +164,9 @@ func (m *Manager) Subscribe(source string) (*Subscription, error) {
 	}
 
 	p := m.pipelines[key]
+	if p != nil && p.stopping {
+		return nil, ErrCapacity
+	}
 	if p != nil && len(p.subscribers) >= m.config.MaxViewersPerPipeline {
 		return nil, ErrCapacity
 	}
@@ -247,7 +265,7 @@ func (m *Manager) expireIdle(p *pipeline, generation uint64) {
 		m.mu.Unlock()
 		return
 	}
-	delete(m.pipelines, p.key)
+	p.stopping = true
 	p.idleTimer = nil
 	p.cancel()
 	m.mu.Unlock()
@@ -255,13 +273,14 @@ func (m *Manager) expireIdle(p *pipeline, generation uint64) {
 
 func (m *Manager) run(p *pipeline) {
 	defer m.workers.Done()
+	defer m.workerExited(p)
 	retries := 0
 	for {
 		if !m.waitForViewer(p) {
 			return
 		}
 		m.resetMedia(p)
-		session, err := m.runner.Start(p.ctx, p.source)
+		session, err := m.start(p.ctx, p.source)
 		liveFor := time.Duration(0)
 		if err == nil {
 			err, liveFor = m.consume(p, session)
@@ -293,7 +312,15 @@ func (m *Manager) run(p *pipeline) {
 	}
 }
 
-func (m *Manager) consume(p *pipeline, session *ffmpeg.Session) (error, time.Duration) {
+func (m *Manager) workerExited(p *pipeline) {
+	m.mu.Lock()
+	if m.pipelines[p.key] == p && p.stopping && len(p.subscribers) == 0 {
+		delete(m.pipelines, p.key)
+	}
+	m.mu.Unlock()
+}
+
+func (m *Manager) consume(p *pipeline, session pipelineSession) (error, time.Duration) {
 	started := time.Now()
 	for {
 		select {
@@ -301,7 +328,7 @@ func (m *Manager) consume(p *pipeline, session *ffmpeg.Session) (error, time.Dur
 			session.Close()
 			_ = session.Wait()
 			return p.ctx.Err(), time.Since(started)
-		case unit, ok := <-session.Units:
+		case unit, ok := <-session.Output():
 			if !ok {
 				return session.Wait(), time.Since(started)
 			}
