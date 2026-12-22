@@ -14,13 +14,15 @@ import (
 func newRouter(s *Server) http.Handler {
 	router := gin.New()
 	router.Use(gin.Recovery())
-	router.GET("/health", func(c *gin.Context) {
+	healthHandler := func(c *gin.Context) {
 		if !s.Ready() {
 			c.JSON(http.StatusServiceUnavailable, gin.H{"status": "unhealthy"})
 			return
 		}
 		c.JSON(http.StatusOK, gin.H{"status": "ok"})
-	})
+	}
+	router.GET("/", healthHandler)
+	router.GET("/health", healthHandler)
 	router.GET("/ws", s.watchStream)
 	return router
 }

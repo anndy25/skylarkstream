@@ -36,10 +36,10 @@ type Config struct {
 
 // Load reads settings from the environment and validates their basic form.
 func Load() (Config, error) {
-	port := env("APP_PORT", "8080")
+	port := env("PORT", env("APP_PORT", "8080"))
 	portNumber, err := strconv.Atoi(port)
 	if err != nil || portNumber < 1 || portNumber > 65535 {
-		return Config{}, fmt.Errorf("APP_PORT must be an integer from 1 to 65535")
+		return Config{}, fmt.Errorf("PORT/APP_PORT must be an integer from 1 to 65535")
 	}
 	cfg := Config{
 		ListenAddress:              ":" + port,

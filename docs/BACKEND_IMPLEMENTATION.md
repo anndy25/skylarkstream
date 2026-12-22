@@ -161,7 +161,7 @@ Initial example configuration (values are tunable):
 APP_PORT=8080
 APP_ENV=development
 FFMPEG_PATH=/usr/bin/ffmpeg
-ALLOWED_ORIGINS=http://localhost:5173
+ALLOWED_ORIGINS=http://localhost:5173,https://skylarkstream.aniketmane.in
 MAX_ACTIVE_PIPELINES=20
 MAX_VIEWERS_PER_PIPELINE=50
 SUBSCRIBER_QUEUE_SIZE=64
@@ -174,7 +174,6 @@ WS_PING_INTERVAL=15s
 WS_PONG_TIMEOUT=45s
 WS_WRITE_TIMEOUT=10s
 FFMPEG_RESTART_MAX_ATTEMPTS=5
-ALLOWED_CAMERA_CIDRS=
 ```
 
 Compose should define the frontend and backend services, their internal networking, ports, environment configuration, and health checks. The backend image includes FFmpeg. MediaMTX may be added as an optional local test service with its RTSP port available to the backend/test source; keep management APIs private. It is not required to deploy or install MediaMTX on the host.
