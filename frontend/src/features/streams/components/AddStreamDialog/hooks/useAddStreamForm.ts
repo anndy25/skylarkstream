@@ -21,6 +21,7 @@ export function useAddStreamForm(
       });
       if (added === null || added === false) {
         helpers.setFieldError("rtspUrl", "This stream has already been added.");
+        helpers.setSubmitting(false);
         return;
       }
       helpers.resetForm();

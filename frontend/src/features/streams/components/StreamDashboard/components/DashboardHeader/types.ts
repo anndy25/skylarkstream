@@ -5,6 +5,7 @@ export type DashboardHeaderProps = {
   streamCount: number;
   liveCount: number;
   activeCount: number;
+  failedCount: number;
   onBack: () => void;
   onAdd: () => void;
 };

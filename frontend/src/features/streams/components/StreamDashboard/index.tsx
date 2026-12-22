@@ -19,6 +19,7 @@ export function StreamDashboard() {
         streamCount={dashboard.streams.length}
         liveCount={dashboard.connectionCounts.live}
         activeCount={dashboard.connectionCounts.active}
+        failedCount={dashboard.connectionCounts.failed}
         onBack={dashboard.returnToGrid}
         onAdd={dashboard.openAddDialog}
       />

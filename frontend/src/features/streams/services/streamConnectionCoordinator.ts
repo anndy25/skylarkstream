@@ -21,9 +21,15 @@ class StreamConnectionCoordinator {
   private readonly statusListeners = new Map<string, Set<() => void>>();
   private readonly countListeners = new Set<() => void>();
   private readonly closingSockets = new Set<WebSocket>();
+  private readonly failedStreamIds = new Set<string>();
   private desired: StreamRecord[] = [];
   private desiredStreamIds = new Set<string>();
-  private counts: ConnectionCounts = { active: 0, queued: 0, live: 0 };
+  private counts: ConnectionCounts = {
+    active: 0,
+    queued: 0,
+    live: 0,
+    failed: 0,
+  };
   private online = typeof navigator === "undefined" || navigator.onLine;
 
   constructor() {
@@ -46,6 +52,7 @@ class StreamConnectionCoordinator {
       }
       if (desiredStream.rtspUrl !== entry.stream.rtspUrl) {
         const video = entry.video;
+        this.failedStreamIds.delete(id);
         this.dispose(entry);
         entry.stream = desiredStream;
         entry.video = video;
@@ -102,6 +109,7 @@ class StreamConnectionCoordinator {
   retry(id: string) {
     const entry = this.entries.get(id);
     if (!entry || !this.desiredStreamIds.has(id)) return;
+    this.failedStreamIds.delete(id);
     this.clearRetryTimer(entry);
     this.closeSocket(entry);
     entry.mediaSession?.dispose();
@@ -117,6 +125,7 @@ class StreamConnectionCoordinator {
   removeStream(id: string) {
     this.desired = this.desired.filter((stream) => stream.id !== id);
     this.desiredStreamIds.delete(id);
+    this.failedStreamIds.delete(id);
     const entry = this.entries.get(id);
     if (entry) {
       this.dispose(entry);
@@ -321,6 +330,8 @@ class StreamConnectionCoordinator {
     )
       return;
     entry.status = { ...entry.status, status, errorMessage };
+    if (status === "error") this.failedStreamIds.add(entry.stream.id);
+    else this.failedStreamIds.delete(entry.stream.id);
     this.notifyStatus(entry.stream.id);
     this.publishCounts();
   }
@@ -457,13 +468,15 @@ class StreamConnectionCoordinator {
     const live = this.desired.filter(
       (stream) => this.entries.get(stream.id)?.status.status === "live",
     ).length;
+    const failed = this.failedStreamIds.size;
     if (
       active === this.counts.active &&
       queued === this.counts.queued &&
-      live === this.counts.live
+      live === this.counts.live &&
+      failed === this.counts.failed
     )
       return;
-    this.counts = { active, queued, live };
+    this.counts = { active, queued, live, failed };
     for (const listener of this.countListeners) listener();
   }
 

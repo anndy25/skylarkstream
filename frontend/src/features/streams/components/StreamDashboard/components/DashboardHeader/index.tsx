@@ -5,16 +5,19 @@ import type { DashboardHeaderProps } from "./types";
 
 export function DashboardHeader({
   focusedStream,
+  streamCount,
   activeCount,
+  failedCount,
   onBack,
   onAdd,
 }: DashboardHeaderProps) {
+  const totalActiveCount = Math.max(0, streamCount - failedCount);
   return (
     <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-6 border-b border-zinc-800 bg-[#111113]/95 px-3 backdrop-blur-xl sm:px-6 lg:px-[30px]">
-      <div className="flex min-w-0 items-center gap-4">
+      <div className="flex items-center min-w-0 gap-4">
         {focusedStream ? (
           <button
-            className="inline-flex shrink-0 items-center gap-2 rounded-md py-2 text-xs text-zinc-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            className="inline-flex items-center gap-2 py-2 text-xs rounded-md shrink-0 text-zinc-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
             type="button"
             onClick={onBack}
           >
@@ -36,7 +39,7 @@ export function DashboardHeader({
         {focusedStream && (
           <>
             <span
-              className="h-6 w-px shrink-0 bg-zinc-800"
+              className="w-px h-6 shrink-0 bg-zinc-800"
               aria-hidden="true"
             />
             <div className="min-w-0">
@@ -57,13 +60,15 @@ export function DashboardHeader({
           aria-live="polite"
         >
           <span
-            className={`size-[7px] rounded-full ${activeCount > 0 ? "bg-emerald-400" : "bg-zinc-600"}`}
+            className={`size-[7px] rounded-full ${totalActiveCount > 0 ? "bg-emerald-400" : "bg-zinc-600"}`}
           />
           <span
-            className={activeCount > 0 ? "text-emerald-400" : "text-zinc-400"}
-            title={`${activeCount} active stream connections`}
+            className={
+              totalActiveCount > 0 ? "text-emerald-400" : "text-zinc-400"
+            }
+            title={`${totalActiveCount} active streams (${activeCount} connected on this page${failedCount > 0 ? `, ${failedCount} failed` : ""})`}
           >
-            <strong className="font-medium">{activeCount}</strong> Active
+            <strong className="font-medium">{totalActiveCount}</strong> Active
           </span>
         </div>
         <Button

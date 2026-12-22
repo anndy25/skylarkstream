@@ -19,6 +19,7 @@ export type ConnectionCounts = {
   active: number;
   queued: number;
   live: number;
+  failed: number;
 };
 
 export type MediaUnit = { data: ArrayBuffer; initialization: boolean };
