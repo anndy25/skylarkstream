@@ -35,7 +35,10 @@ export function DashboardHeader({
         )}
         {focusedStream && (
           <>
-            <span className="h-6 w-px shrink-0 bg-zinc-800" aria-hidden="true" />
+            <span
+              className="h-6 w-px shrink-0 bg-zinc-800"
+              aria-hidden="true"
+            />
             <div className="min-w-0">
               <span className="block text-[9px] font-medium uppercase tracking-[0.12em] text-zinc-500">
                 Stream

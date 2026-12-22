@@ -15,7 +15,10 @@ export function useAddStreamForm(
       values: AddStreamFormValues,
       helpers: FormikHelpers<AddStreamFormValues>,
     ) => {
-      const added = onAddStream({ rtspUrl: values.rtspUrl.trim(), name: values.name.trim() });
+      const added = onAddStream({
+        rtspUrl: values.rtspUrl.trim(),
+        name: values.name.trim(),
+      });
       if (added === null || added === false) {
         helpers.setFieldError("rtspUrl", "This stream has already been added.");
         return;

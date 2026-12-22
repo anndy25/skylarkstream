@@ -27,12 +27,6 @@ export function AddStreamDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-[440px] gap-[18px] rounded-xl border-zinc-800 bg-[#141416] p-6 text-zinc-100 sm:rounded-xl">
         <DialogHeader className="gap-[7px] pr-4">
-          <div
-            className="grid mb-1 border rounded-lg size-8 place-items-center border-zinc-700 bg-zinc-900 text-zinc-200"
-            aria-hidden="true"
-          >
-            <Plus size={18} />
-          </div>
           <DialogTitle className="text-base text-zinc-100">
             Add a camera stream
           </DialogTitle>
@@ -135,7 +129,11 @@ export function AddStreamDialog({
                     touched.name && errors.name && "border-red-400",
                   )}
                   aria-invalid={Boolean(touched.name && errors.name)}
-                  aria-describedby={touched.name && errors.name ? "stream-name-error" : undefined}
+                  aria-describedby={
+                    touched.name && errors.name
+                      ? "stream-name-error"
+                      : undefined
+                  }
                 />
                 {touched.name && errors.name && (
                   <span
