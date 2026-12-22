@@ -6,6 +6,19 @@ A multi-stream RTSP monitoring web application built with a React + TypeScript +
 
 ---
 
+## Screenshots
+
+### Multi-Stream Grid
+![Multi-Stream Grid](docs/screenshots/dashboard-grid.jpg)
+
+### Add Stream Modal
+![Add Stream Modal](docs/screenshots/add-stream-modal.jpg)
+
+### Focused Stream View
+![Focused Stream View](docs/screenshots/focused-stream.jpg)
+
+---
+
 ## Running Locally with Docker
 
 ### Using `make` (Recommended)
